@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>DocPilot AI | Grounded RAG Document &amp; Meeting Copilot</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <div class="logo-mark">DP</div>
+      <div>
+        <div class="brand-name">DocPilot AI</div>
+        <div class="brand-sub">Grounded RAG Document &amp; Meeting Copilot</div>
+      </div>
+    </div>
+    <div class="topbar-actions">
+      <span id="modeBadge" class="badge badge-demo">Zero-Key Demo Mode</span>
+      <button id="apiKeyBtn" class="btn btn-ghost" type="button">Connect Gemini Key (Optional)</button>
+      <a class="btn btn-subtle" href="https://github.com/Diyu04/docpilot-ai" target="_blank" rel="noopener">GitHub Repo</a>
+    </div>
+  </header>
+
+  <main class="layout">
+    <!-- Left Sidebar: Source Picker & RAG Settings -->
+    <aside class="sidebar">
+      <div class="panel-header">
+        <h2>1. Choose or Upload Document</h2>
+      </div>
+      <div id="sampleList" class="sample-list"></div>
+
+      <div class="upload-box" id="dropZone">
+        <input id="fileInput" type="file" accept=".txt,.md,.csv,.json,.pdf" hidden />
+        <div class="upload-title">Upload PDF, Markdown, or TXT</div>
+        <div class="upload-hint">Parsed locally in your browser (private &amp; free)</div>
+        <div class="upload-btns">
+          <button id="uploadBtn" class="btn btn-primary btn-sm" type="button">Choose File</button>
+          <button id="pasteToggleBtn" class="btn btn-ghost btn-sm" type="button">Paste Text</button>
+        </div>
+      </div>
+
+      <div id="pastePanel" class="paste-panel hidden">
+        <input id="pasteTitle" class="input" type="text" placeholder="Document title (e.g., Sprint Meeting Notes)" />
+        <textarea id="pasteContent" class="textarea" rows="5" placeholder="Paste any meeting notes, PRD, or article here..."></textarea>
+        <div class="paste-actions">
+          <button id="loadPasteBtn" class="btn btn-primary btn-sm" type="button">Index Document</button>
+          <button id="cancelPasteBtn" class="btn btn-ghost btn-sm" type="button">Cancel</button>
+        </div>
+      </div>
+
+      <div class="divider"></div>
+
+      <div class="panel-header">
+        <h2>2. RAG Pipeline Controls</h2>
+      </div>
+      <div class="control-group">
+        <label for="chunkSizeRange">Chunk Size: <strong id="chunkSizeVal">85</strong> words</label>
+        <input id="chunkSizeRange" type="range" min="45" max="150" step="10" value="85" />
+      </div>
+      <div class="control-group">
+        <label for="topKRange">Top-K Retrieved Chunks: <strong id="topKVal">3</strong></label>
+        <input id="topKRange" type="range" min="1" max="5" step="1" value="3" />
+      </div>
+
+      <div class="stats-mini" id="docStats"></div>
+
+      <footer class="sidebar-footer">
+        Built by <a href="https://www.linkedin.com/in/diya-bajaj-740839261/" target="_blank" rel="noopener">Diya Bajaj</a>
+      </footer>
+    </aside>
+
+    <!-- Center Workspace: 4 Interactive Tabs -->
+    <section class="workspace">
+      <div class="doc-banner">
+        <div>
+          <span id="activeDocTag" class="pill">Engineering RCA</span>
+          <h1 id="activeDocTitle">Checkout API Outage Postmortem</h1>
+        </div>
+        <button id="exportJsonBtn" class="btn btn-ghost btn-sm" type="button">Export Insights JSON</button>
+      </div>
+
+      <nav class="tabs" role="tablist">
+        <button class="tab active" data-tab="chat" role="tab">Ask with Citations (RAG)</button>
+        <button class="tab" data-tab="summary" role="tab">Summary &amp; Action Items</button>
+        <button class="tab" data-tab="quiz" role="tab">Study Flashcards</button>
+        <button class="tab" data-tab="eval" role="tab">RAG Eval Benchmark</button>
+      </nav>
+
+      <!-- Tab 1: Grounded RAG Chat -->
+      <div id="tab-chat" class="tab-content active">
+        <div class="quick-prompts" id="quickPrompts"></div>
+        <div id="chatMessages" class="chat-messages"></div>
+        <form id="chatForm" class="chat-form">
+          <input
+            id="chatInput"
+            class="input chat-input"
+            type="text"
+            placeholder="Ask anything about this document (e.g., What was the root cause?)"
+            autocomplete="off"
+          />
+          <button class="btn btn-primary" type="submit">Ask AI</button>
+        </form>
+      </div>
+
+      <!-- Tab 2: Structured Summary & Action Items -->
+      <div id="tab-summary" class="tab-content">
+        <div id="summaryBody" class="structured-body"></div>
+      </div>
+
+      <!-- Tab 3: Study Flashcards -->
+      <div id="tab-quiz" class="tab-content">
+        <div id="quizBody" class="quiz-body"></div>
+      </div>
+
+      <!-- Tab 4: RAG Eval Benchmark -->
+      <div id="tab-eval" class="tab-content">
+        <div class="eval-intro">
+          <div>
+            <h3>Automated Retrieval &amp; Grounding Benchmark</h3>
+            <p>Runs golden test cases against the current BM25 chunking settings to measure Retrieval Recall, Answer Coverage, Citation Rate, and Latency.</p>
+          </div>
+          <button id="runEvalBtn" class="btn btn-primary" type="button">Run Eval Suite</button>
+        </div>
+        <div id="evalBody" class="eval-body"></div>
+      </div>
+    </section>
+
+    <!-- Right Panel: Source Chunks & Citation Highlighter -->
+    <aside class="inspector">
+      <div class="panel-header">
+        <h2>Source Chunks Viewer</h2>
+        <span id="chunkCountBadge" class="pill pill-muted">0 chunks</span>
+      </div>
+      <p class="inspector-tip">Click any <code>[Chunk N]</code> citation in an answer to highlight and jump to the exact grounded passage below.</p>
+      <div id="chunkList" class="chunk-list"></div>
+    </aside>
+  </main>
+
+  <!-- Optional Gemini Key Modal -->
+  <div id="apiModal" class="modal hidden" role="dialog" aria-modal="true">
+    <div class="modal-card">
+      <h3>Connect Free Google Gemini API Key (Optional)</h3>
+      <p>DocPilot AI works out-of-the-box in <strong>Zero-Key Demo Mode</strong> using our local BM25 RAG engine. To upgrade answers to live <code>gemini-2.5-flash</code>, paste a free key from Google AI Studio. Stored only in your browser session.</p>
+      <input id="apiKeyInput" class="input" type="password" placeholder="AIza..." />
+      <div class="modal-actions">
+        <button id="clearApiKeyBtn" class="btn btn-ghost" type="button">Use Demo Mode</button>
+        <button id="closeModalBtn" class="btn btn-ghost" type="button">Cancel</button>
+        <button id="saveApiKeyBtn" class="btn btn-primary" type="button">Save Key</button>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="src/app.js"></script>
+</body>
+</html>

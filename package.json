@@ -1,0 +1,12 @@
+{
+  "name": "docpilot-ai",
+  "version": "1.0.0",
+  "type": "module",
+  "description": "Grounded RAG Document & Meeting Copilot with BM25 Retrieval Inspector, Clickable Citations, Live Gemini Mode, and Built-in Eval Benchmark.",
+  "scripts": {
+    "test": "node --test tests/*.test.js",
+    "dev": "python3 -m http.server 5173"
+  },
+  "author": "Diya Bajaj <diyabajaj04@gmail.com>",
+  "license": "MIT"
+}
